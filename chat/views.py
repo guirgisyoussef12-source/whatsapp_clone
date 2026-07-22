@@ -122,7 +122,17 @@ class ChatViewSet(viewsets.ModelViewSet):
             chat.delete()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+    def destroy(self, request, *args, **kwargs):
+        chat = self.get_object()
+        chat_id = chat.id
 
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            f"chat_{chat_id}",
+            {"type": "chat.deleted", "payload": {"type": "chat_deleted", "chat_id": chat_id}},
+        )
+
+        return super().destroy(request, *args, **kwargs)
 
 class MessageViewSet(viewsets.ModelViewSet):
     serializer_class = MessageSerializer

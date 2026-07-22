@@ -140,3 +140,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_typing(self, event):
         await self.send_json(event["payload"])
+
+    async def chat_deleted(self, event):
+        await self.send_json(event["payload"])
+        await self.close(code=4004)  # chat no longer exists, terminate the connection
