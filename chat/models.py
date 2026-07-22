@@ -52,13 +52,15 @@ class ChatMember(models.Model):
 
     def __str__(self):
         return f"{self.user.username} in {self.chat}"
+    # this means even if user press enter to the group twice or more it will only accept once and make only one row in db
 
 
 class Message(models.Model):
     chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name="messages")
     sender = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
         related_name="sent_messages",
     )
     content = models.TextField()
@@ -69,4 +71,5 @@ class Message(models.Model):
         ordering = ["created_at"]
 
     def __str__(self):
-        return f"{self.sender.username}: {self.content[:30]}"
+        sender_name = self.sender.username if self.sender else "deleted user"
+        return f"{sender_name}: {self.content[:30]}"
