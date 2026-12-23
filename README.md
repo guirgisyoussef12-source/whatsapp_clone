@@ -1,164 +1,109 @@
-# WhatsApp Clone API
+# WhatsApp Clone
 
-A Django REST + WebSocket backend for authentication, user profiles, chats, and real-time messaging.
+A real-time chat application with a REST API and WebSocket messaging, built with Django and Django Channels, with a React client.
 
-## Stack
+## Features
 
-- Django 5 + Django REST Framework
-- Django Channels + Daphne (WebSocket / ASGI)
-- PostgreSQL (primary database)
-- Redis (channel layer for real-time delivery)
-- JWT authentication (SimpleJWT)
-- Docker Compose
+- JWT authentication (register, login, token refresh)
+- Private and group chats
+- Real-time messaging and typing indicators over WebSockets
+- Read receipts (single and bulk)
+- User search and profiles
+- Interactive API documentation (Swagger UI)
 
-## Setup
+## Tech Stack
 
-Copy the example environment file:
+| Layer | Technology |
+|-------|------------|
+| Backend | Django, Django REST Framework, Django Channels, Daphne |
+| Data | PostgreSQL, Redis (channel layer) |
+| Auth | Simple JWT |
+| Frontend | React 18, Vite |
+| Infrastructure | Docker, Docker Compose |
+
+## Architecture
+
+```
+React client ──HTTP──────> Daphne (Django REST API) ──> PostgreSQL
+             ──WebSocket─> Daphne (Django Channels) ──> Redis
+```
+
+## Getting Started
+
+Requirements: Docker with Docker Compose, and Node.js 18+ for the frontend.
 
 ```bash
+git clone https://github.com/guirgisyoussef12-source/whatsapp_clone.git
+cd whatsapp_clone
 cp .env.example .env
-```
-
-Make sure the values in `.env` match `docker-compose.yml`:
-
-```env
-SECRET_KEY=change-me-in-production
-DEBUG=true
-ALLOWED_HOSTS=localhost,127.0.0.1
-
-POSTGRES_DB=whatsapp_clone
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=change-me
-POSTGRES_HOST=db
-POSTGRES_PORT=5432
-
-REDIS_HOST=redis
-REDIS_PORT=6379
-
-CORS_ALLOWED_ORIGINS=http://localhost:3000
-```
-
-Start all services:
-
-```bash
-docker compose up --build
-```
-
-Run migrations:
-
-```bash
+docker compose up --build -d
 docker compose exec web python manage.py migrate
 ```
 
-Run tests:
+- API: http://localhost:8001/api/
+- Swagger UI: http://localhost:8001/api/docs/
+
+Run the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The client runs on http://localhost:3000.
+
+## Running Tests
 
 ```bash
 docker compose exec web python manage.py test
 ```
 
-The API runs on:
+## API Overview
 
-```
-http://localhost:8001
-```
+All endpoints except register, login and refresh require `Authorization: Bearer <access_token>`.
 
-Swagger UI (interactive docs):
-
-```
-http://localhost:8001/api/docs/
-```
-
-## REST API Endpoints
-
-### Authentication
-
-```
-POST /api/auth/register/
-POST /api/auth/login/
-POST /api/auth/refresh/
-GET  /api/auth/me/
-```
-
-### Chat
-
-```
-GET    /api/chat/profiles/me/
-PATCH  /api/chat/profiles/me/
-
-GET    /api/chat/chats/
-POST   /api/chat/chats/
-GET    /api/chat/chats/{id}/
-PATCH  /api/chat/chats/{id}/
-GET    /api/chat/chats/{id}/messages/
-POST   /api/chat/chats/{id}/add_member/
-POST   /api/chat/chats/{id}/leave/
-
-GET    /api/chat/messages/
-POST   /api/chat/messages/
-POST   /api/chat/messages/{id}/mark_read/
-POST   /api/chat/messages/mark_read_bulk/
-DELETE /api/chat/messages/{id}/
-```
-
-Use the JWT access token as a Bearer token:
-
-```http
-Authorization: Bearer <access_token>
-```
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/register/` | Create an account |
+| POST | `/api/auth/login/` | Get access and refresh tokens |
+| POST | `/api/auth/refresh/` | Refresh the access token |
+| GET | `/api/auth/me/` | Current user |
+| GET | `/api/auth/users/?username=` | Search users |
+| GET, PATCH | `/api/chat/profiles/me/` | View or update your profile |
+| GET, POST | `/api/chat/chats/` | List or create chats |
+| GET, PATCH, DELETE | `/api/chat/chats/{id}/` | Manage a chat |
+| GET | `/api/chat/chats/{id}/messages/` | Chat history |
+| POST | `/api/chat/chats/{id}/add_member/` | Add a group member |
+| POST | `/api/chat/chats/{id}/leave/` | Leave a chat |
+| GET, POST | `/api/chat/messages/` | List or send messages |
+| POST | `/api/chat/messages/{id}/mark_read/` | Mark as read |
+| POST | `/api/chat/messages/mark_read_bulk/` | Mark several as read |
+| DELETE | `/api/chat/messages/{id}/` | Delete your own message |
 
 ## WebSocket
-
-Connect to a chat room:
 
 ```
 ws://localhost:8001/ws/chats/{chat_id}/?token=<access_token>
 ```
 
-The server closes the connection with the following codes if authentication fails:
-
-| Code | Reason |
-|------|--------|
-| 4001 | Missing token |
-| 4002 | Invalid or expired token |
-| 4003 | User is not a member of this chat |
-
-### Send a message
+Send:
 
 ```json
 {"type": "message", "content": "Hello!"}
-```
-
-The server saves the message to the database and broadcasts it to all connected members:
-
-```json
-{
-  "type": "message",
-  "message": {
-    "id": 1,
-    "chat": 1,
-    "sender": {"id": 1, "username": "ahmed", "email": "ahmed@example.com"},
-    "content": "Hello!",
-    "created_at": "2026-06-14T10:00:00Z",
-    "is_read": false
-  }
-}
-```
-
-### Typing indicator
-
-```json
 {"type": "typing"}
 ```
 
-Broadcasts to other members (not saved to DB):
-
-```json
-{"type": "typing", "user_id": 1, "username": "ahmed"}
-```
+| Close code | Reason |
+|------------|--------|
+| 4001 | Missing token |
+| 4002 | Invalid or expired token |
+| 4003 | Not a member of this chat |
+| 4004 | Chat was deleted |
 
 ## Roadmap
 
 - [ ] Unread message count per chat
-- [ ] Search messages
-- [ ] File / image attachments
+- [ ] Message search
+- [ ] File and image attachments
 - [ ] Push notifications
