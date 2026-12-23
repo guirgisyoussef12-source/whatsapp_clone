@@ -26,11 +26,11 @@ SECRET_KEY=change-me-in-production
 DEBUG=true
 ALLOWED_HOSTS=localhost,127.0.0.1
 
-DB_NAME=whatsapp_clone
-DB_USER=postgres
-DB_PASSWORD=guirgis
-DB_HOST=db
-DB_PORT=5432
+POSTGRES_DB=whatsapp_clone
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=change-me
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
 
 REDIS_HOST=redis
 REDIS_PORT=6379
